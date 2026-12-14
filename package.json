@@ -4,16 +4,17 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node index.js",
-    "dev": "node --watch index.js",
+    "start": "cross-env NODE_ENV=production node index.js",
+    "dev": "cross-env NODE_ENV=development node --watch index.js",
     "lint": "eslint .",
-    "test": "node --test"
+    "test": "cross-env NODE_ENV=test node --test"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "cross-env": "^10.1.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "mongoose": "^9.13.2"
@@ -22,6 +23,7 @@
     "@eslint-react/eslint-plugin": "^5.30.8",
     "@eslint/js": "^10.0.1",
     "eslint": "^10.16.0",
-    "globals": "^17.15.0"
+    "globals": "^17.15.0",
+    "supertest": "^7.3.2"
   }
 }
