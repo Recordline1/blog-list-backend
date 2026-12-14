@@ -10,12 +10,7 @@ const api = supertest(app);
 
 beforeEach(async () => {
   await Blog.deleteMany({});
-  let blogObject = new Blog(helper.initialBlogs[0]);
-  await blogObject.save();
-  blogObject = new Blog(helper.initialBlogs[1]);
-  await blogObject.save();
-  blogObject = new Blog(helper.initialBlogs[2]);
-  await blogObject.save();
+  await Blog.insertMany(helper.initialBlogs);
 });
 
 test("blogs are returned as json", async () => {
@@ -83,8 +78,20 @@ test("a specific blog can be viewed", async () => {
     .expect(200)
     .expect("Content-Type", /application\/json/);
 
-
   assert.deepStrictEqual(resultBlog.body, blogToView);
+});
+
+test("a blog can be deleted", async () => {
+  const blogsAtStart = await helper.blogsInDb();
+  const blogToDelete = blogsAtStart[0];
+  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204);
+
+  const blogsAtEnd = await helper.blogsInDb();
+
+  const ids = blogsAtEnd.map((b) => b.id);
+  assert(!ids.includes(blogToDelete.id));
+
+  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length - 1);
 });
 
 after(async () => {
