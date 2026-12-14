@@ -11,6 +11,10 @@ blogRouter.post("/", async (request, response) => {
     return response.status(400).json({ error: "title or url missing" });
   }
 
+  if (!request.body.likes) {
+    request.body.likes = 0;
+  }
+
   const blog = new Blog(request.body);
 
   const result = await blog.save();

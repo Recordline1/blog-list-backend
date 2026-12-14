@@ -1,99 +1,115 @@
-const { test, after, beforeEach } = require("node:test");
-const assert = require("node:assert");
-const mongoose = require("mongoose");
-const supertest = require("supertest");
-const Blog = require("../model/blog");
-const helper = require("./test_helper");
-const app = require("../app");
+const assert = require('node:assert')
+const { test, after, beforeEach, describe } = require('node:test')
+const mongoose = require('mongoose')
+const supertest = require('supertest')
+const app = require('../app')
+const helper = require('./test_helper')
+const Blog = require('../model/blog')
 
-const api = supertest(app);
+const api = supertest(app)
 
-beforeEach(async () => {
-  await Blog.deleteMany({});
-  await Blog.insertMany(helper.initialBlogs);
-});
+describe('when there is initially some blog saved', () => {
+  beforeEach(async () => {
+    await Blog.deleteMany({})
+    await Blog.insertMany(helper.initialBlogs)
+  })
 
-test("blogs are returned as json", async () => {
-  await api
-    .get("/api/blogs")
-    .expect(200)
-    .expect("Content-Type", /application\/json/);
-});
+  test('blogs are returned as json', async () => {
+    await api
+      .get('/api/blogs')
+      .expect(200)
+      .expect('Content-Type', /application\/json/)
+  })
 
-test("all blogs are returned", async () => {
-  const response = await api.get("/api/blogs");
+  test('all blogs are returned', async () => {
+    const response = await api.get('/api/blogs')
 
-  assert.strictEqual(response.body.length, helper.initialBlogs.length);
-});
+    assert.strictEqual(response.body.length, helper.initialBlogs.length)
+  })
 
-test("a specific blog is within the returned blogs", async () => {
-  const response = await api.get("/api/blogs");
+  test('a specific blog is within the returned blogs', async () => {
+    const response = await api.get('/api/blogs')
 
-  const titles = response.body.map((e) => e.title);
-  assert.strictEqual(titles.includes("HTML is easy"), true);
-});
+    const contents = response.body.map(e => e.title)
+    assert(contents.includes('HTML is easy'))
+  })
 
-test("a valid blog can be added", async () => {
-  const newBlog = {
-    title: "New Blog",
-    author: "Test User",
-    url: "https://example.com/new-blog",
-    likes: 0,
-  };
+  describe('viewing a specific blog', () => {
+    test('succeeds with a valid id', async () => {
+      const blogsAtStart = await helper.blogsInDb()
+      const blogToView = blogsAtStart[0]
 
-  await api
-    .post("/api/blogs")
-    .send(newBlog)
-    .expect(201)
-    .expect("Content-Type", /application\/json/);
+      const resultBlog = await api
+        .get(`/api/blogs/${blogToView.id}`)
+        .expect(200)
+        .expect('Content-Type', /application\/json/)
 
-  const blogsAtEnd = await helper.blogsInDb();
-  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length + 1);
+      assert.deepStrictEqual(resultBlog.body, blogToView)
+    })
 
-  const contents = blogsAtEnd.map((b) => b.title);
-  assert(contents.includes("New Blog"));
-});
+    test('fails with statuscode 404 if blog does not exist', async () => {
+      const validNonexistingId = await helper.nonExistingId()
 
-test("blog without title is not added", async () => {
-  const newBlog = {
-    author: "Test User",
-    url: "https://example.com/new-blog",
-    likes: 0,
-  };
+      await api.get(`/api/blogs/${validNonexistingId}`).expect(404)
+    })
 
-  await api.post("/api/blogs").send(newBlog).expect(400);
+    test('fails with statuscode 400 id is invalid', async () => {
+      const invalidId = '5a3d5da59070081a82a3445'
 
-  const blogsAtEnd = await helper.blogsInDb();
+      await api.get(`/api/blogs/${invalidId}`).expect(400)
+    })
+  })
 
-  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length);
-});
+  describe('addition of a new blog', () => {
+    test('succeeds with valid data', async () => {
+      const newBlog = {
+        title: 'Test Blog',
+        author: 'Test Author',
+        url: 'https://test.com',
+        likes: 0  
+      }
 
-test("a specific blog can be viewed", async () => {
-  const blogsAtStart = await helper.blogsInDb();
+      await api
+        .post('/api/blogs')
+        .send(newBlog)
+        .expect(201)
+        .expect('Content-Type', /application\/json/)
 
-  const blogToView = blogsAtStart[0];
+      const blogsAtEnd = await helper.blogsInDb()
+      assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length + 1)
 
-  const resultBlog = await api
-    .get(`/api/blogs/${blogToView.id}`)
-    .expect(200)
-    .expect("Content-Type", /application\/json/);
+      const contents = blogsAtEnd.map(b => b.title)
+      assert(contents.includes('Test Blog'))
+    })
 
-  assert.deepStrictEqual(resultBlog.body, blogToView);
-});
+    test('fails with status code 400 if data invalid', async () => {
+      const newBlog = { title: 'Invalid Blog' }
 
-test("a blog can be deleted", async () => {
-  const blogsAtStart = await helper.blogsInDb();
-  const blogToDelete = blogsAtStart[0];
-  await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204);
+      await api.post('/api/blogs').send(newBlog).expect(400)
 
-  const blogsAtEnd = await helper.blogsInDb();
+      const blogsAtEnd = await helper.blogsInDb()
 
-  const ids = blogsAtEnd.map((b) => b.id);
-  assert(!ids.includes(blogToDelete.id));
+      assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length)
+    })
+  })
 
-  assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length - 1);
-});
+  describe('deletion of a blog', () => {
+    test('succeeds with status code 204 if id is valid', async () => {
+      const blogsAtStart = await helper.blogsInDb()
+      const blogToDelete = blogsAtStart[0]
+
+      await api.delete(`/api/blogs/${blogToDelete.id}`).expect(204)
+
+      const blogsAtEnd = await helper.blogsInDb()
+
+      const ids = blogsAtEnd.map(b => b.id)
+      assert(!ids.includes(blogToDelete.id))
+
+      assert.strictEqual(blogsAtEnd.length, helper.initialBlogs.length - 1)
+    })
+  })
+})
 
 after(async () => {
-  await mongoose.connection.close();
-});
+  await mongoose.connection.close()
+})
