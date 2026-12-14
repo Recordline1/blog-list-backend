@@ -1,4 +1,4 @@
-const Blog = require("../model/blog");
+const Blog = require("../models/blog");
 const blogRouter = require("express").Router();
 
 blogRouter.get("/", async (request, response) => {
@@ -7,14 +7,6 @@ blogRouter.get("/", async (request, response) => {
 });
 
 blogRouter.post("/", async (request, response) => {
-  if (!request.body.title || !request.body.url) {
-    return response.status(400).json({ error: "title or url missing" });
-  }
-
-  if (!request.body.likes) {
-    request.body.likes = 0;
-  }
-
   const blog = new Blog(request.body);
 
   const result = await blog.save();
@@ -36,12 +28,18 @@ blogRouter.delete("/:id", async (request, response) => {
 });
 
 blogRouter.put("/:id", async (request, response) => {
+  const { likes } = request.body;
   const updatedBlog = await Blog.findByIdAndUpdate(
     request.params.id,
-    request.body,
-    { new: true },
+    { likes },
+    { returnDocument: "after", runValidators: true },
   );
-  response.status(200).json(updatedBlog);
+
+  if (updatedBlog) {
+    response.status(200).json(updatedBlog);
+  } else {
+    response.status(404).end();
+  }
 });
 
 module.exports = blogRouter;
