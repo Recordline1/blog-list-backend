@@ -2,11 +2,12 @@ const Blog = require("../models/blog");
 const blogRouter = require("express").Router();
 
 blogRouter.get("/", async (request, response) => {
-  const blogs = await Blog.find({});
+  const blogs = await Blog.find({}).populate("user", { username: 1, name: 1 });
   response.status(200).json(blogs);
 });
 
 blogRouter.post("/", async (request, response) => {
+  
   const blog = new Blog(request.body);
 
   const result = await blog.save();
