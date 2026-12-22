@@ -9,6 +9,7 @@ const {
 } = require("./utils/middleware");
 const blogRouter = require("./controllers/blog");
 const usersRouter = require('./controllers/users')
+const loginRouter = require('./controllers/login')
 
 const app = express();
 
@@ -24,6 +25,7 @@ mongoose
 app.use(express.json());
 app.use(requestLogger);
 app.use("/api/blogs", blogRouter);
+app.use("/api/login", loginRouter);
 app.use("/api/users", usersRouter);
 app.use(unknownEndpoint);
 app.use(errorHandler);
