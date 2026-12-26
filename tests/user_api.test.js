@@ -60,19 +60,42 @@ describe("when there is initially one user at db", () => {
 
     assert.strictEqual(usersAtEnd.length, usersAtStart.length);
   });
-  test('creation fails with 400 if password is too short', async () => {
-  const usersAtStart = await helper.usersInDb()
+  test("creation fails with 400 if password is too short", async () => {
+    const usersAtStart = await helper.usersInDb();
 
-  const result = await api
-    .post('/api/users')
-    .send({ username: 'newuser', name: 'New', password: 'ab' })
-    .expect(400)
+    const result = await api
+      .post("/api/users")
+      .send({ username: "newuser", name: "New", password: "ab" })
+      .expect(400);
 
-  assert(result.body.error.includes('password'))
+    assert(result.body.error.includes("password"));
 
-  const usersAtEnd = await helper.usersInDb()
-  assert.strictEqual(usersAtEnd.length, usersAtStart.length)
-})
+    const usersAtEnd = await helper.usersInDb();
+    assert.strictEqual(usersAtEnd.length, usersAtStart.length);
+  });
+  test("creation fails with 400 if username is too short", async () => {
+    const usersAtStart = await helper.usersInDb();
+
+    const result = await api
+      .post("/api/users")
+      .send({ username: "ab", name: "New", password: "validpassword" })
+      .expect(400);
+
+    assert(result.body.error.includes("username"));
+
+    const usersAtEnd = await helper.usersInDb();
+    assert.strictEqual(usersAtEnd.length, usersAtStart.length);
+  });
+  test("create blog if user is not logged in fails with 401", async () => {
+    const newBlog = {
+      title: "Test Blog",
+      author: "Test Author",
+      url: "https://test-url.com",
+      likes: 0,
+    };
+
+    await api.post("/api/blogs").send(newBlog).expect(401);
+  });
 });
 
 after(async () => {
