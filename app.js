@@ -6,6 +6,7 @@ const {
   unknownEndpoint,
   errorHandler,
   requestLogger,
+  tokenExtractor
 } = require("./utils/middleware");
 const blogRouter = require("./controllers/blog");
 const usersRouter = require('./controllers/users')
@@ -23,6 +24,7 @@ mongoose
   });
 
 app.use(express.json());
+app.use(tokenExtractor);
 app.use(requestLogger);
 app.use("/api/blogs", blogRouter);
 app.use("/api/login", loginRouter);

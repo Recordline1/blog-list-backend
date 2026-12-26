@@ -60,6 +60,19 @@ describe("when there is initially one user at db", () => {
 
     assert.strictEqual(usersAtEnd.length, usersAtStart.length);
   });
+  test('creation fails with 400 if password is too short', async () => {
+  const usersAtStart = await helper.usersInDb()
+
+  const result = await api
+    .post('/api/users')
+    .send({ username: 'newuser', name: 'New', password: 'ab' })
+    .expect(400)
+
+  assert(result.body.error.includes('password'))
+
+  const usersAtEnd = await helper.usersInDb()
+  assert.strictEqual(usersAtEnd.length, usersAtStart.length)
+})
 });
 
 after(async () => {

@@ -12,11 +12,34 @@ Content-Type: application/json
         "likes": 10
     }
 ###
+POST http://localhost:3003/api/users
+Content-Type: application/json
 
+{
+  "username": "helassi",
+  "name": "Helena Lassi",
+  "password": "helassi"
+}
+### login
+# @name login
 POST http://localhost:3003/api/login
 Content-Type: application/json
 
-    {
-        "username": "root",
-        "password": "salainen"
-    }
+{
+  "username": "mluukkai",
+  "password": "salainen"
+}
+
+### create blog
+@token = {{login.response.body.token}}
+
+POST http://localhost:3003/api/blogs
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "title": "My first blog",
+  "author": "Matti",
+  "url": "https://example.com",
+  "likes": 0
+}
